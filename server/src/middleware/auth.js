@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { User } from '../models/index.js';
-import { unauthorized } from '../utils/errors.js';
+import { unauthorized, AppError } from '../utils/errors.js';
 
 export const COOKIE_NAME = 'spendiq_token';
 
@@ -35,5 +35,17 @@ export async function requireAuth(req, _res, next) {
   if (!user || user.tokenVersion !== payload.tv) throw unauthorized('Your session is no longer valid. Please sign in again.');
   req.user = user;
   req.userId = user._id; // every query in route handlers is scoped with this id (user-level data isolation)
+  next();
+}
+
+export function requireAdmin(req, _res, next) {
+  if (req.user?.role !== 'admin') {
+    return next(new AppError(
+      403,
+      'Admin access required.',
+      { code: 'ADMIN_ACCESS_REQUIRED' },
+    ));
+  }
+
   next();
 }

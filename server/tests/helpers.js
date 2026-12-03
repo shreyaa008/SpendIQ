@@ -1,3 +1,4 @@
+
 import './env.js';
 import request from 'supertest';
 import mongoose from 'mongoose';
@@ -6,6 +7,7 @@ import * as models from '../src/models/index.js';
 import { createApp } from '../src/app.js';
 import { clearAll } from '../src/utils/cache.js';
 import { shiftPeriod, currentPeriod } from '../src/utils/dates.js';
+import { getLastTestEmail, clearLastTestEmail } from '../src/services/email.js';
 
 export const app = createApp();
 let counter = 0;
@@ -16,16 +18,42 @@ export async function setup() {
   await Promise.all(Object.values(models).filter((m) => m?.init).map((m) => m.init()));
   clearAll();
 }
-export async function teardown() { await mongoose.connection.dropDatabase(); await disconnectDb(); }
 
-/** Registers a user and returns a supertest agent that carries the session cookie. */
+export async function teardown() {
+  await mongoose.connection.dropDatabase();
+  await disconnectDb();
+}
+
+// Password login followed by OTP verification.
+export async function loginWithOtp(agent, email, password) {
+  clearLastTestEmail();
+
+  const login = await agent.post('/api/auth/login').send({ email, password });
+  if (login.status !== 200) throw new Error(`login failed ${login.status}`);
+
+  const emailData = getLastTestEmail();
+  const otp = `${emailData?.text ?? ''} ${emailData?.html ?? ''}`.match(/\b\d{6}\b/)?.[0];
+
+  if (!otp) throw new Error('Test OTP not found in email.');
+
+  const verified = await agent.post('/api/auth/verify-otp').send({ email, otp });
+  if (verified.status !== 200) throw new Error(`OTP verification failed ${verified.status}`);
+
+  return { user: verified.body.data.user, token: verified.body.data.token };
+}
+
+/** Registers a user and returns an authenticated agent. */
 export async function newUser(overrides = {}) {
   counter += 1;
   const agent = request.agent(app);
   const body = { name: `Test User ${counter}`, email: `user${counter}-${Date.now()}@example.com`, password: 'Passw0rd!x', ...overrides };
+
   const res = await agent.post('/api/auth/register').send(body);
   if (res.status !== 201) throw new Error(`register failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { agent, user: res.body.data.user, token: res.body.data.token, email: body.email, password: body.password };
+
+  const auth = await loginWithOtp(agent, body.email, body.password);
+
+  return { agent, user: auth.user, token: auth.token, email: body.email, password: body.password };
 }
 
 export async function meta(agent) {

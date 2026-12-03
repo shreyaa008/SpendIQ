@@ -8,3 +8,4 @@ export { SavingsGoal, Contribution } from './SavingsGoal.js';
 export { RecurringRule } from './RecurringRule.js';
 export { Receipt } from './Receipt.js';
 export { DismissedAlert, ChatMessage, ImportLog } from './Misc.js';
+export { EmailOtp } from './EmailOtp.js';

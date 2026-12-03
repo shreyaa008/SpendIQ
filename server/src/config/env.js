@@ -40,6 +40,13 @@ export const env = {
   expensiveRateLimitMax: int('EXPENSIVE_RATE_LIMIT_MAX', isTest ? 100000 : 40),
   recurringJobMinutes: int('RECURRING_JOB_MINUTES', 60),
   defaultCurrency: str('DEFAULT_CURRENCY', 'INR'),
+
+  smtpHost: str('SMTP_HOST', 'smtp.gmail.com'),
+  smtpPort: int('SMTP_PORT', 465),
+  smtpSecure: str('SMTP_SECURE', 'true') === 'true',
+  smtpUser: str('SMTP_USER', ''),
+  smtpPass: str('SMTP_PASS', ''),
+  mailFrom: str('MAIL_FROM', ''),
 };
 
 /** Fails fast with a readable message instead of crashing later with an opaque error. */
