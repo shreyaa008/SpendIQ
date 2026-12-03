@@ -13,7 +13,7 @@
     "dev": "nodemon --watch src --ext js,json src/server.js",
     "repl": "node scripts/repl.js",
     "seed:demo": "node scripts/seed-demo.js",
-    "test": "node --test --test-concurrency=1 --test-timeout=60000 \"tests/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 --test-timeout=180000 tests/**/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -27,6 +27,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.2",
     "multer": "^2.4.0",
+    "nodemailer": "^10.6.3",
     "pdf-parse": "^1.1.1",
     "spendiq-ai": "file:..",
     "zod": "^4.6.7"

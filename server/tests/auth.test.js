@@ -2,9 +2,22 @@ import './env.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
-import { setup, teardown, newUser, request, app, meta, addExpense } from './helpers.js';
+import {
+  setup,
+  teardown,
+  newUser,
+  request,
+  app,
+  meta,
+  addExpense,
+  loginWithOtp,
+} from './helpers.js';
 import { env } from '../src/config/env.js';
-import { User } from '../src/models/index.js';
+import { User, EmailOtp } from '../src/models/index.js';
+import {
+  getLastTestEmail,
+  clearLastTestEmail,
+} from '../src/services/email.js';
 
 before(setup);
 after(teardown);
@@ -30,18 +43,128 @@ test('registration validation and duplicate email', async () => {
   assert.equal(dup.body.error.code, 'EMAIL_TAKEN');
 });
 
-test('login: wrong password and unknown email give the same message; success sets httpOnly cookie', async () => {
+test('login requires OTP; only OTP verification sets httpOnly cookie', async () => {
   const { email, password } = await newUser();
+
   const a = await request(app).post('/api/auth/login').send({ email, password: 'wrongPass1' });
   const b = await request(app).post('/api/auth/login').send({ email: 'ghost@example.com', password: 'wrongPass1' });
-  assert.equal(a.status, 401); assert.equal(b.status, 401);
+
+  assert.equal(a.status, 401);
+  assert.equal(b.status, 401);
   assert.equal(a.body.error.message, b.body.error.message);
-  const ok = await request(app).post('/api/auth/login').send({ email, password });
-  assert.equal(ok.status, 200);
-  const cookie = ok.headers['set-cookie'][0];
-  assert.match(cookie, /HttpOnly/i);
-  assert.match(cookie, /SameSite=Lax/i);
-  assert.equal(JSON.stringify(ok.body).includes('passwordHash'), false);
+
+  const agent = request.agent(app);
+  const login = await agent.post('/api/auth/login').send({ email, password });
+
+  assert.equal(login.status, 200);
+  assert.equal(login.body.data.otpRequired, true);
+  assert.equal(login.headers['set-cookie'], undefined);
+  assert.equal(login.body.data.token, undefined);
+
+  // OTP verification must create the authenticated session.
+  const auth = await loginWithOtp(agent, email, password);
+  assert.ok(auth.token);
+
+  const me = await agent.get('/api/auth/me');
+  assert.equal(me.status, 200);
+  assert.equal(JSON.stringify(me.body).includes('passwordHash'), false);
+});
+
+test('OTP resend enforces cooldown and rejects incorrect password', async () => {
+  const { email, password } = await newUser();
+
+  const agent = request.agent(app);
+
+  clearLastTestEmail();
+
+  const login = await agent.post('/api/auth/login').send({
+    email,
+    password,
+  });
+
+  assert.equal(login.status, 200);
+
+  // Resend before 60 seconds must be rejected.
+  const cooldown = await agent.post('/api/auth/resend-otp').send({
+    email,
+    password,
+  });
+
+  assert.equal(cooldown.status, 429);
+  assert.equal(cooldown.body.error.code, 'OTP_RESEND_COOLDOWN');
+
+  // Incorrect password must never resend an OTP.
+  const wrongPassword = await agent.post('/api/auth/resend-otp').send({
+    email,
+    password: 'WrongPass123',
+  });
+
+  assert.equal(wrongPassword.status, 401);
+});
+
+test('OTP resend invalidates the old OTP and accepts the new OTP', async () => {
+  const { email, password, user } = await newUser();
+
+  const agent = request.agent(app);
+
+  // Generate the first OTP.
+  clearLastTestEmail();
+
+  const login = await agent.post('/api/auth/login').send({
+    email,
+    password,
+  });
+
+  assert.equal(login.status, 200);
+
+  const oldEmail = getLastTestEmail();
+
+  const oldOtp = `${oldEmail?.text ?? ''} ${oldEmail?.html ?? ''}`
+    .match(/\b\d{6}\b/)?.[0];
+
+  assert.ok(oldOtp, 'Old OTP should be present in the test email');
+
+  // Simulate expiry of the 60-second cooldown.
+  await EmailOtp.updateOne(
+    { user: user.id },
+    { $set: { updatedAt: new Date(Date.now() - 61_000) } },
+    { timestamps: false },
+  );
+
+  // Request a new OTP.
+  clearLastTestEmail();
+
+  const resend = await agent.post('/api/auth/resend-otp').send({
+    email,
+    password,
+  });
+
+  assert.equal(resend.status, 200);
+
+  const newEmail = getLastTestEmail();
+
+  const newOtp = `${newEmail?.text ?? ''} ${newEmail?.html ?? ''}`
+    .match(/\b\d{6}\b/)?.[0];
+
+  assert.ok(newOtp, 'New OTP should be present in the test email');
+  assert.notEqual(newOtp, oldOtp);
+
+  // Old OTP must be rejected.
+  const oldVerification = await agent.post('/api/auth/verify-otp').send({
+    email,
+    otp: oldOtp,
+  });
+
+  assert.equal(oldVerification.status, 401);
+
+  // New OTP must be accepted.
+  const newVerification = await agent.post('/api/auth/verify-otp').send({
+    email,
+    otp: newOtp,
+  });
+
+  assert.equal(newVerification.status, 200);
+  assert.equal(newVerification.body.data.verified, true);
 });
 
 test('protected routes reject missing, malformed, tampered and expired tokens', async () => {
@@ -70,10 +193,17 @@ test('logout clears the cookie; logout-all and password change revoke older toke
   const w = await newUser();
   const bad = await w.agent.post('/api/auth/me/password').send({ currentPassword: 'wrong', newPassword: 'Another1pass' });
   assert.equal(bad.status, 400);
+
   const good = await w.agent.post('/api/auth/me/password').send({ currentPassword: w.password, newPassword: 'Another1pass' });
   assert.equal(good.status, 200);
+
   assert.equal((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${w.token}`)).status, 401);
-  assert.equal((await request(app).post('/api/auth/login').send({ email: w.email, password: 'Another1pass' })).status, 200);
+
+  // New password must also require OTP.
+  const freshAgent = request.agent(app);
+  const auth = await loginWithOtp(freshAgent, w.email, 'Another1pass');
+  assert.ok(auth.token);
+  assert.equal((await freshAgent.get('/api/auth/me')).status, 200);
 });
 
 test('user-level isolation: another user cannot read, edit, delete or reference my records', async () => {
@@ -128,6 +258,7 @@ test('delete account removes the user and all their data', async () => {
   const del = await u.agent.delete('/api/auth/me').send({ password: u.password });
   assert.equal(del.status, 200);
   assert.equal(await User.countDocuments({ email: u.email }), 0);
-  const { Expense } = await import('../src/models/index.js');
+  const { Expense, EmailOtp } = await import('../src/models/index.js');
   assert.equal(await Expense.countDocuments({ user: u.user.id }), 0);
+  assert.equal(await EmailOtp.countDocuments({ user: u.user.id }), 0);
 });

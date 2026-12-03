@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -27,10 +28,17 @@ export default function Register() {
     setErrors(v);
     if (Object.keys(v).length) return;
     setBusy(true); setFormError('');
-    try { await register({ ...form, name: form.name.trim(), email: form.email.trim() }); navigate('/', { replace: true }); }
+    try {
+      await register({ ...form, name: form.name.trim(), email: form.email.trim() });
+      navigate('/login', {
+        replace: true,
+        state: { message: 'Account created successfully! Please sign in.' },
+      });
+    }
     catch (err) { setFormError(err.message); setErrors(err.details ?? {}); }
     finally { setBusy(false); }
   };
+
   return (
     <div className="auth">
       <AuthArt />
