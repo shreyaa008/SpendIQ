@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ListOrdered, ScanLine, Sparkles, TrendingUp, BarChart3, Target, PiggyBank, Repeat, Tags, Settings as Cog, LogOut, Sun, Moon, Menu, X, Wallet, ArrowLeftRight} from 'lucide-react';
+import { LayoutDashboard, ListOrdered, ScanLine, Sparkles, TrendingUp, BarChart3, Target, PiggyBank, Repeat, Tags, Settings as Cog, LogOut, Sun, Moon, Menu, X, Wallet, ArrowLeftRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -27,7 +27,12 @@ const NAV = [
   ] },
 ];
 const TABS = NAV[0].items;
-// const TABS = [NAV[0].items[0], NAV[0].items[1], NAV[0].items[2], NAV[1].items[0]];
+const ADMIN_NAV = {
+  label: 'Administration',
+  items: [
+    { to: '/admin', label: 'Admin Panel', icon: ShieldCheck },
+  ],
+};
 
 /** Shows a browser notification once per alert key (opt-in, with permission). In-app alerts always remain the reliable channel. */
 function useBrowserNotifications(user, alerts) {
@@ -46,6 +51,9 @@ function useBrowserNotifications(user, alerts) {
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const navigation = user?.role === 'admin'
+  ? [...NAV, ADMIN_NAV]
+  : NAV;
   const { resolved, toggle } = useTheme();
   const toast = useToast();
   const navigate = useNavigate();
@@ -77,7 +85,7 @@ export default function Layout() {
       <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Main navigation">
         <NavLink to="/" className="brand"><span className="brand-mark">S</span><span>SpendIQ <small>AI</small></span></NavLink>
         <nav className="nav">
-          {NAV.map((g) => (
+          {navigation.map((g) => (
             <div key={g.label} className="nav">
               <div className="nav-label">{g.label}</div>
               {g.items.map(({ to, label, icon: I, end }) => (
