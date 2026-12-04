@@ -48,6 +48,7 @@ export const api = {
   get: (path, params) => request('GET', path, { params }),
   post: (path, body) => request('POST', path, { body }),
   put: (path, body) => request('PUT', path, { body }),
+  patch: (path, body) => request('PATCH', path, { body }),
   del: (path, params, body) => request('DELETE', path, { params, body }),
   upload: (path, form) => request('POST', path, { form }),
   download: async (path, params, filename) => {

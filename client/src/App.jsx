@@ -19,6 +19,7 @@ const Categories = lazy(() => import('./pages/Categories.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Income = lazy(() => import('./pages/Income.jsx'));
 const Converter = lazy(() => import('./pages/Converter.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
 
 /** Route protection: unauthenticated visitors are sent to /login and returned to where they were headed. */
 export function ProtectedRoute({ children }) {
@@ -31,6 +32,19 @@ function PublicOnly({ children }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   return user ? <Navigate to="/" replace /> : children;
+}
+function AdminRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div style={{ padding: 40 }}><PanelSkeleton rows={3} /></div>;
+  }
+
+  if (!user || user.role !== 'admin') {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 }
 
 export default function App() {
@@ -53,6 +67,7 @@ export default function App() {
           <Route path="recurring" element={<Recurring />} />
           <Route path="categories" element={<Categories />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="admin" element={ <AdminRoute> <Admin /> </AdminRoute>}/>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
