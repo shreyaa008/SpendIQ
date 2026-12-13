@@ -31,7 +31,8 @@ export const env = {
   anthropicApiKey: str('ANTHROPIC_API_KEY', ''),
   anthropicModel: str('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
   anthropicBaseUrl: str('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
-  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'auto'), // auto | tesseract | anthropic
+  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'auto'), // auto | tesseract | anthropic | ocrspace
+  ocrSpaceApiKey: str('OCRSPACE_API_KEY', ''),
   tesseractBin: str('TESSERACT_BIN', 'tesseract'),
   tesseractLang: str('TESSERACT_LANG', 'eng'),
   rateLimitWindowMs: int('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000),
@@ -41,13 +42,7 @@ export const env = {
   recurringJobMinutes: int('RECURRING_JOB_MINUTES', 60),
   defaultCurrency: str('DEFAULT_CURRENCY', 'INR'),
 
-  smtpHost: str('SMTP_HOST', 'smtp.gmail.com'),
-  smtpPort: int('SMTP_PORT', 465),
-  smtpSecure: str('SMTP_SECURE', 'true') === 'true',
-  smtpUser: str('SMTP_USER', ''),
-  smtpPass: str('SMTP_PASS', ''),
-  mailFrom: str('MAIL_FROM', ''),
-
+  // Email: Google Apps Script mail relay (works on Render free tier over HTTPS)
   gasMailUrl: str('GAS_MAIL_URL', ''),
   gasMailSecret: str('GAS_MAIL_SECRET', ''),
 };
