@@ -31,7 +31,7 @@ export const env = {
   anthropicApiKey: str('ANTHROPIC_API_KEY', ''),
   anthropicModel: str('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
   anthropicBaseUrl: str('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
-  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'auto'), // auto | tesseract | anthropic | ocrspace
+  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'ocrspace'), // auto | tesseract | anthropic | ocrspace
   ocrSpaceApiKey: str('OCRSPACE_API_KEY', ''),
   tesseractBin: str('TESSERACT_BIN', 'tesseract'),
   tesseractLang: str('TESSERACT_LANG', 'eng'),
