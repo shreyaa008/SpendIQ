@@ -1,16 +1,4 @@
-
-import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
-
-const transporter = nodemailer.createTransport({
-  host: env.smtpHost,
-  port: env.smtpPort,
-  secure: env.smtpSecure,
-  auth: {
-    user: env.smtpUser,
-    pass: env.smtpPass,
-  },
-});
 
 // Used only by automated tests.
 let lastTestEmail = null;
@@ -47,17 +35,51 @@ async function sendEmail({ to, subject, text, html }) {
     return { accepted: [to], messageId: 'test-email' };
   }
 
-  if (!env.smtpUser || !env.smtpPass) {
-    throw new Error('SMTP credentials are not configured.');
+  const apiKey = env.brevoApiKey;
+  const senderEmail = env.brevoSenderEmail;
+  const senderName = env.brevoSenderName;
+
+  if (!apiKey || !senderEmail) {
+    throw new Error('Brevo email credentials are not configured.');
   }
 
-  return transporter.sendMail({
-    from: env.mailFrom || env.smtpUser,
-    to,
-    subject,
-    text,
-    html,
-  });
+  const response = await fetch(
+    'https://api.brevo.com/v3/smtp/email',
+    {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: senderName,
+          email: senderEmail,
+        },
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      `Brevo email failed (${response.status}): ${
+        result.message || 'Unknown error'
+      }`
+    );
+  }
+
+  return {
+    accepted: [to],
+    messageId: result.messageId,
+  };
 }
 
 export async function sendWelcomeEmail(to, name) {
