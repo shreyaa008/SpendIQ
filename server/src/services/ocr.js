@@ -1,6 +1,6 @@
 // Topic 33/35: spawning external processes without blocking the event loop; Buffers and streams for file data.
 import { spawn } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -57,7 +57,7 @@ async function pdfToImagesText(buffer) {
   const dir = await mkdtemp(path.join(tmpdir(), 'spendiq-pdf-'));
   try {
     const pdfPath = path.join(dir, 'in.pdf');
-    await (await import('node:fs/promises')).writeFile(pdfPath, buffer);
+    await writeFile(pdfPath, buffer);
     try {
       await run('pdftoppm', ['-r', '200', '-png', '-f', '1', '-l', '2', pdfPath, path.join(dir, 'page')], { timeoutMs: 60000 });
     } catch (e) {
@@ -71,6 +71,43 @@ async function pdfToImagesText(buffer) {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+// ---- OCR.space (free online OCR, works on any host over HTTPS) ----
+const OCR_SPACE_MAX_BYTES = 1024 * 1024; // the free plan accepts files up to 1 MB
+const EXT_BY_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+
+async function ocrSpaceExtract(buffer, mime) {
+  if (buffer.length > OCR_SPACE_MAX_BYTES) {
+    throw unprocessable(`This file is ${(buffer.length / 1048576).toFixed(1)} MB. The free reader accepts files up to 1 MB. Upload a smaller or lower-quality photo, or type the details by hand.`);
+  }
+  const ext = EXT_BY_MIME[mime] ?? 'png';
+  const form = new FormData();
+  form.append('apikey', env.ocrSpaceApiKey);
+  form.append('language', 'eng');
+  form.append('isOverlayRequired', 'false');
+  form.append('isTable', 'true'); // keeps each receipt line on its own row
+  form.append('scale', 'true');
+  form.append('OCREngine', '2');
+  if (mime === 'application/pdf') form.append('filetype', 'PDF');
+  form.append('file', new Blob([buffer], { type: mime }), `receipt.${ext}`);
+
+  let res;
+  try {
+    res = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
+  } catch {
+    throw unavailable('The online receipt reader could not be reached. Please try again in a moment.');
+  }
+  if (!res.ok) throw unavailable(`The online receipt reader returned an error (${res.status}). Please try again.`);
+
+  let data;
+  try { data = await res.json(); } catch { throw unprocessable('The online reader sent a response that could not be understood. Please retry.'); }
+  if (data.IsErroredOnProcessing) {
+    const msg = Array.isArray(data.ErrorMessage) ? data.ErrorMessage.join(' ') : String(data.ErrorMessage || 'Unknown error');
+    throw unprocessable(`The online reader could not read this file (${msg.slice(0, 150)}).`);
+  }
+  const text = (data.ParsedResults || []).map((p) => p.ParsedText || '').join('\n');
+  return { provider: 'ocrspace', rawText: text };
 }
 
 // ---- Claude (vision) provider ----
@@ -120,20 +157,28 @@ async function claudeExtract(buffer, mime) {
   };
 }
 
+/**
+ * Which reader to use.
+ * auto → Claude if its key exists, else OCR.space if its key exists (not during automated tests), else local Tesseract.
+ */
 export function chooseProvider() {
   const p = env.receiptOcrProvider;
   if (p === 'anthropic') return env.anthropicApiKey ? 'anthropic' : 'none';
+  if (p === 'ocrspace') return env.ocrSpaceApiKey ? 'ocrspace' : 'none';
   if (p === 'tesseract') return 'tesseract';
-  return env.anthropicApiKey ? 'anthropic' : 'tesseract';
+  if (env.anthropicApiKey) return 'anthropic';
+  if (env.ocrSpaceApiKey && !env.isTest) return 'ocrspace';
+  return 'tesseract';
 }
 
 /** → { provider, rawText, structured? } ; throws AppError when reading is impossible. */
 export async function readReceipt(buffer, mime) {
   const provider = chooseProvider();
-  if (provider === 'none') throw unavailable('Receipt reading is set to the AI provider but ANTHROPIC_API_KEY is not configured.');
+  if (provider === 'none') throw unavailable('Receipt reading is set to a service whose API key is not configured. Check ANTHROPIC_API_KEY or OCRSPACE_API_KEY.');
   if (provider === 'anthropic') return claudeExtract(buffer, mime);
+  if (provider === 'ocrspace') return ocrSpaceExtract(buffer, mime);
 
-  if (!(await tesseractAvailable())) throw unavailable('Local OCR is not installed on the server (Tesseract). Install it, or set ANTHROPIC_API_KEY to use the AI reader. See the README.');
+  if (!(await tesseractAvailable())) throw unavailable('Local OCR is not installed on the server (Tesseract). Install it, or set OCRSPACE_API_KEY (free) to use the online reader. See the README.');
   if (mime === 'application/pdf') {
     let text = await pdfText(buffer);
     if (text.replace(/\s/g, '').length < 30) text = await pdfToImagesText(buffer);
