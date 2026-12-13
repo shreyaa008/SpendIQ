@@ -48,10 +48,8 @@ export const env = {
   smtpPass: str('SMTP_PASS', ''),
   mailFrom: str('MAIL_FROM', ''),
 
-  // Brevo API Configuration
-  brevoApiKey: str('BREVO_API_KEY', ''),
-  brevoSenderEmail: str('BREVO_SENDER_EMAIL', ''),
-  brevoSenderName: str('BREVO_SENDER_NAME', 'SpendIQ AI'),
+  gasMailUrl: str('GAS_MAIL_URL', ''),
+  gasMailSecret: str('GAS_MAIL_SECRET', ''),
 };
 
 /** Fails fast with a readable message instead of crashing later with an opaque error. */

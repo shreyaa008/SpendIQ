@@ -35,50 +35,32 @@ async function sendEmail({ to, subject, text, html }) {
     return { accepted: [to], messageId: 'test-email' };
   }
 
-  const apiKey = env.brevoApiKey;
-  const senderEmail = env.brevoSenderEmail;
-  const senderName = env.brevoSenderName;
+  const url = env.gasMailUrl;
+  const secret = env.gasMailSecret;
 
-  if (!apiKey || !senderEmail) {
-    throw new Error('Brevo email credentials are not configured.');
+  if (!url || !secret) {
+    throw new Error('Mail relay is not configured (GAS_MAIL_URL / GAS_MAIL_SECRET).');
   }
 
-  const response = await fetch(
-    'https://api.brevo.com/v3/smtp/email',
-    {
-      method: 'POST',
-      headers: {
-        'accept': 'application/json',
-        'api-key': apiKey,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: {
-          name: senderName,
-          email: senderEmail,
-        },
-        to: [{ email: to }],
-        subject,
-        textContent: text,
-        htmlContent: html,
-      }),
-      signal: AbortSignal.timeout(15000),
-    }
-  );
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ secret, to, subject, text, html }),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20000),
+  });
 
   const result = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
+  if (!response.ok || !result.ok) {
     throw new Error(
-      `Brevo email failed (${response.status}): ${
-        result.message || 'Unknown error'
-      }`
+      `Mail relay failed (${response.status}): ${result.error || 'Unknown error'}`
     );
   }
 
   return {
     accepted: [to],
-    messageId: result.messageId,
+    messageId: 'gas-relay',
   };
 }
 
