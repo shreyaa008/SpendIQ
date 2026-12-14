@@ -1,3 +1,7 @@
+
+
+// Transactions API routes: filtering, pagination, CSV export, and CRUD
+
 import { Router } from 'express';
 import { z } from 'zod';
 import mongoose from 'mongoose';
@@ -134,3 +138,4 @@ router.delete('/:id', validate({ params: idParam }), async (req, res) => {
 });
 
 export default router;
+

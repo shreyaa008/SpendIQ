@@ -116,3 +116,4 @@ paymentRouter.delete('/:id', validate({ params: idParam, query: delQuery }), asy
   await p.deleteOne();
   ok(res, { deleted: true, moved: use.total });
 });
+// Category and payment-mode API routes with duplicate checks and safe reassignment
