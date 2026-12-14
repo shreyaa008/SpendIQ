@@ -101,3 +101,4 @@ export default function Categories() {
     </>
   );
 }
+// Categories and payment modes management page
