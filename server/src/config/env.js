@@ -31,7 +31,8 @@ export const env = {
   anthropicApiKey: str('ANTHROPIC_API_KEY', ''),
   anthropicModel: str('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
   anthropicBaseUrl: str('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
-  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'auto'), // auto | tesseract | anthropic
+  receiptOcrProvider: str('RECEIPT_OCR_PROVIDER', 'ocrspace'), // auto | tesseract | anthropic | ocrspace
+  ocrSpaceApiKey: str('OCRSPACE_API_KEY', ''),
   tesseractBin: str('TESSERACT_BIN', 'tesseract'),
   tesseractLang: str('TESSERACT_LANG', 'eng'),
   rateLimitWindowMs: int('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000),
@@ -40,6 +41,10 @@ export const env = {
   expensiveRateLimitMax: int('EXPENSIVE_RATE_LIMIT_MAX', isTest ? 100000 : 40),
   recurringJobMinutes: int('RECURRING_JOB_MINUTES', 60),
   defaultCurrency: str('DEFAULT_CURRENCY', 'INR'),
+
+  // Email: Google Apps Script mail relay (works on Render free tier over HTTPS)
+  gasMailUrl: str('GAS_MAIL_URL', ''),
+  gasMailSecret: str('GAS_MAIL_SECRET', ''),
 };
 
 /** Fails fast with a readable message instead of crashing later with an opaque error. */

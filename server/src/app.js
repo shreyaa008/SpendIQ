@@ -13,6 +13,7 @@ import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { bus } from './utils/events.js';
 import authRouter from './routes/auth.js';
+import adminRouter from './routes/admin.js';
 import { categoryRouter, paymentRouter } from './routes/meta.js';
 import expenseRouter from './routes/expenses.js';
 import { budgetRouter, incomeRouter } from './routes/budgets.js';
@@ -60,6 +61,7 @@ export function createApp() {
   // Everything below requires a valid session; handlers always scope queries by req.userId.
   const api = express.Router();
   api.use(requireAuth);
+  api.use('/admin', adminRouter);
   api.use('/categories', categoryRouter);
   api.use('/payment-modes', paymentRouter);
   api.use('/expenses', expenseRouter);

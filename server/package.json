@@ -1,27 +1,42 @@
 {
   "name": "spendiq-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
+  "description": "SpendIQ AI backend: Express + MongoDB REST API",
   "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test"
+    "dev": "nodemon --watch src --ext js,json src/server.js",
+    "repl": "node scripts/repl.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:jest": "cross-env NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "express-rate-limit": "^7.5.0",
-    "express-validator": "^7.2.1",
-    "helmet": "^8.0.0",
-    "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.9.5",
-    "morgan": "^1.10.0",
-    "multer": "^1.4.5-lts.1"
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.8",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.2",
+    "multer": "^2.4.0",
+    "nodemailer": "^10.6.3",
+    "pdf-parse": "^1.1.1",
+    "spendiq-ai": "file:..",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "supertest": "^7.0.0"
+    "cross-env": "^10.1.0",
+    "jest": "^30.5.2",
+    "nodemon": "3.1.11",
+    "supertest": "^7.3.1"
   }
 }
