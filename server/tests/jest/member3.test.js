@@ -40,11 +40,11 @@ function showOutput(testCase, title, expected, actual) {
 beforeAll(setup);
 afterAll(teardown);
 
-describe('SpendIQ Member 2 - Jest Tests', () => {
+describe('SpendIQ Member 3 - Jest Tests', () => {
 
   // M2-TC01: Valid receipt image upload.
   // Verifies HTTP 201, receipt persistence and no automatic expense creation.
-  test('M2-TC01: Valid receipt image upload', async () => {
+  test('TC01: Valid receipt image upload', async () => {
     const user = await newUser();
 
     const response = await user.agent
@@ -83,7 +83,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
     expect(expenseCount).toBe(0);
 
     showOutput(
-      'M2-TC01',
+      'TC01',
       'Valid receipt image upload',
       expected,
       actual
@@ -93,7 +93,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
 
   // M2-TC12: Ask total expenses in AI Assistant.
   // Verifies that the rule-based assistant returns the correct total.
-  test('M2-TC12: Ask total expenses in AI Assistant', async () => {
+  test('TC02: Ask total expenses in AI Assistant', async () => {
     const user = await newUser();
     const m = await meta(user.agent);
 
@@ -140,7 +140,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
     expect(result?.content).toContain('2,000');
 
     showOutput(
-      'M2-TC12',
+      'TC02',
       'Ask total expenses in AI Assistant',
       expected,
       actual
@@ -150,7 +150,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
 
   // M2-TC15: Ask an unrelated/general question.
   // Verifies that the assistant responds with its finance-related fallback.
-  test('M2-TC15: Unrelated question fallback response', async () => {
+  test('TC03: Unrelated question fallback response', async () => {
     const user = await newUser();
 
     const response = await user.agent
@@ -185,7 +185,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
     expect(content).toContain('questions about your own spending');
 
     showOutput(
-      'M2-TC15',
+      'TC03',
       'Unrelated question fallback response',
       expected,
       actual
@@ -195,7 +195,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
 
   // M2-TC20: Update profile name.
   // Verifies that the new name is returned and persisted in MongoDB.
-  test('M2-TC20: Update profile name', async () => {
+  test('TC04: Update profile name', async () => {
     const user = await newUser();
 
     const response = await user.agent
@@ -225,7 +225,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
     expect(savedUser?.name).toBe('Updated SpendIQ User');
 
     showOutput(
-      'M2-TC20',
+      'TC04',
       'Update profile name',
       expected,
       actual
@@ -235,7 +235,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
 
   // M2-TC22: Change theme to Light.
   // Verifies that the selected theme is saved in the user profile.
-  test('M2-TC22: Change theme to Light', async () => {
+  test('TC05: Change theme to Light', async () => {
     const user = await newUser();
 
     const response = await user.agent
@@ -263,7 +263,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
     expect(savedUser?.theme).toBe('light');
 
     showOutput(
-      'M2-TC22',
+      'TC05',
       'Change theme to Light',
       expected,
       actual
@@ -273,7 +273,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
 
   // M2-TC30: Convert USD to INR.
   // Mocks the external exchange-rate API to keep the test deterministic.
-  test('M2-TC30: Convert USD to INR', async () => {
+  test('TC06: Convert USD to INR', async () => {
     const user = await newUser();
 
     const originalFetch = globalThis.fetch;
@@ -320,7 +320,7 @@ describe('SpendIQ Member 2 - Jest Tests', () => {
       expect(convertedAmount).toBe(8300);
 
       showOutput(
-        'M2-TC30',
+        'TC06',
         'Convert USD to INR',
         expected,
         actual
